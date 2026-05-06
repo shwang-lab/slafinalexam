@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SLA Final Exam – Locked Down</title>
+    <style>
+        :root {
+            --bg: #f4f6fa;
+            --card-bg: #ffffff;
+            --text: #1a1a2e;
+            --text-secondary: #4a4a6a;
+            --accent: #2c7a4b;
+            --error: #c62828;
+            --border: #e0e0e0;
+            --shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+            --radius: 10px;
+            --transition: 0.2s ease;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            padding: 20px;
+        }
+        .container { max-width: 850px; margin: 0 auto; }
+        .header {
+            background: linear-gradient(135deg, #1a1a2e, #0f3460);
+            color: white; padding: 30px 24px 24px; border-radius: var(--radius);
+            margin-bottom: 24px; text-align: center; box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        .header h1 { font-size: 1.8rem; font-weight: 700; margin-bottom: 8px; }
+        .header .subtitle { opacity: 0.9; font-size: 1rem; }
+        .student-row {
+            display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: center;
+            margin-bottom: 20px; background: #fff; padding: 16px 20px;
+            border-radius: var(--radius); box-shadow: var(--shadow);
+        }
+        .student-row label { font-weight: 600; font-size: 0.95rem; }
+        .student-row input {
+            padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px;
+            font-size: 1rem; min-width: 180px;
+        }
+        .input-error { border-color: var(--error) !important; background: #fff5f5; }
+        .error-message {
+            color: var(--error); font-size: 0.9rem; font-weight: 600;
+            text-align: center; margin: 10px 0; display: none;
+        }
+        .timer-box {
+            background: #fff; border: 2px solid #0f3460; border-radius: 24px;
+            padding: 8px 20px; font-weight: 700; font-size: 1.2rem; color: #0f3460;
+            display: inline-block; margin-bottom: 20px; text-align: center;
+        }
+        .timer-box.warning {
+            border-color: #d84315; color: #bf360c; background: #fff3e0;
+            animation: pulse 0.8s infinite;
+        }
+        @keyframes pulse {
+            0% { opacity: 1; } 50% { opacity: 0.6; } 100% { opacity: 1; }
+        }
+        .question-card {
+            background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius);
+            padding: 18px 20px; margin-bottom: 16px; box-shadow: var(--shadow);
+            transition: box-shadow var(--transition);
+        }
+        .question-card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+        .q-num {
+            font-weight: 700; background: #e9ecef; padding: 2px 10px; border-radius: 12px;
+            font-size: 0.85rem; margin-right: 6px;
+        }
+        .q-text { font-weight: 600; font-size: 1rem; }
+        .options { margin-top: 12px; padding-left: 0; list-style: none; }
+        .options li { margin: 6px 0; display: flex; align-items: center; gap: 8px; }
+        .options input[type="radio"] {
+            flex-shrink: 0; width: 18px; height: 18px; accent-color: var(--accent);
+        }
+        .options label { font-size: 0.95rem; color: var(--text-secondary); cursor: pointer; transition: color 0.2s; }
+        .options label:hover { color: #000; }
+        .btn {
+            background: #0f3460; color: white; border: none; padding: 14px 32px;
+            font-size: 1.1rem; font-weight: 600; border-radius: 8px; cursor: pointer;
+            transition: background 0.2s; box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            width: 100%; max-width: 400px; display: block; margin: 30px auto; text-align: center;
+        }
+        .btn:hover { background: #1a2d57; }
+        .btn:disabled { background: #9e9e9e; cursor: not-allowed; box-shadow: none; }
+        .download-btn {
+            background: var(--accent); margin-top: 16px;
+        }
+        .download-btn:hover { background: #1e5e38; }
+        .result-area {
+            display: none; background: #fff; border-radius: var(--radius); padding: 24px;
+            margin-top: 24px; box-shadow: var(--shadow); text-align: center;
+        }
+        .result-area h2 { margin-bottom: 12px; font-size: 1.5rem; }
+        .score-big { font-size: 3rem; font-weight: 800; color: var(--accent); }
+        .feedback-item {
+            margin-top: 12px; padding: 10px 14px; border-left: 4px solid #ccc;
+            background: #fafafa; border-radius: 0 6px 6px 0; text-align: left;
+        }
+        .feedback-item.correct { border-left-color: var(--accent); background: #e8f5e9; }
+        .feedback-item.incorrect { border-left-color: var(--error); background: #ffebee; }
+        .lockout-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85); display: flex; align-items: center; justify-content: center;
+            z-index: 9999; color: white; flex-direction: column; text-align: center; padding: 20px;
+        }
+        .lockout-overlay h2 { font-size: 2rem; margin-bottom: 16px; }
+        .lockout-overlay p { font-size: 1.2rem; opacity: 0.9; }
+        .confirm-modal {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center;
+            z-index: 10000;
+        }
+        .confirm-box {
+            background: white; border-radius: 16px; padding: 32px 28px; max-width: 420px;
+            width: 90%; text-align: center; box-shadow: 0 20px 40px rgba(0,0,0,0.25);
+        }
+        .confirm-box h3 { font-size: 1.3rem; margin-bottom: 12px; color: #1a1a2e; }
+        .confirm-box p { font-size: 1rem; margin-bottom: 24px; color: #4a4a6a; }
+        .confirm-buttons { display: flex; gap: 12px; justify-content: center; }
+        .confirm-buttons button {
+            padding: 10px 22px; font-weight: 600; border: none; border-radius: 8px;
+            cursor: pointer; font-size: 1rem; transition: background 0.2s;
+        }
+        .btn-yes { background: #2c7a4b; color: white; }
+        .btn-yes:hover { background: #1e5e38; }
+        .btn-no { background: #ddd; color: #333; }
+        .btn-no:hover { background: #bbb; }
+        .footer { text-align: center; margin-top: 30px; color: #888; font-size: 0.85rem; }
+        @media print {
+            body { background: white; padding: 0; }
+            .btn, .timer-box { display: none; }
+            .question-card { break-inside: avoid; box-shadow: none; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container" id="mainContainer">
+        <div class="header">
+            <h1>📝 SLA Final Exam</h1>
+            <p class="subtitle">Second Language Acquisition • 70 Questions • 100 Minutes</p>
+            <p style="font-size:0.9rem; margin-top:8px;">⚠️ Do not switch tabs or leave this page – your exam will be terminated immediately.</p>
+        </div>
+
+        <div class="student-row">
+            <label for="studentName">Student Name:</label>
+            <input type="text" id="studentName" placeholder="Enter your name" autocomplete="off" required>
+            <label for="studentId">Student ID #:</label>
+            <input type="text" id="studentId" placeholder="Enter your ID" autocomplete="off" required>
+        </div>
+        <div id="infoError" class="error-message">⚠️ Please fill in both your name and student ID before submitting.</div>
+
+        <div style="text-align: center;">
+            <span class="timer-box" id="timerDisplay">⏳ 100:00</span>
+        </div>
+
+        <form id="examForm">
+            <div id="questionsContainer"></div>
+            <button type="button" class="btn" id="submitBtn">Submit Exam</button>
+        </form>
+
+        <div class="result-area" id="resultArea">
+            <h2>📊 Your Result</h2>
+            <div class="score-big" id="scoreDisplay"></div>
+            <p id="percentageDisplay"></p>
+            <div id="detailedFeedback"></div>
+            <button class="btn download-btn" id="downloadBtn" style="display: none;">⬇️ Download Your Exam (HTML)</button>
+            <p class="retry-info" style="margin-top:16px;">The exam is now closed. To retake, please contact your instructor.</p>
+        </div>
+        <div class="footer">
+            <p>SLA Final Exam • Secure Browser Required</p>
+        </div>
+    </div>
+
+    <div id="lockoutOverlay" class="lockout-overlay" style="display: none;">
+        <h2>🚫 Exam Terminated</h2>
+        <p>You have navigated away from the test page or opened another tab.</p>
+        <p>Your exam has been permanently disabled. Please contact your instructor.</p>
+    </div>
+
+    <div id="confirmModal" class="confirm-modal" style="display: none;">
+        <div class="confirm-box">
+            <h3>Confirm Submission</h3>
+            <p id="confirmMessage">You have answered X out of 70 questions. Are you sure you want to submit?</p>
+            <div class="confirm-buttons">
+                <button class="btn-yes" id="confirmYes">Yes, submit</button>
+                <button class="btn-no" id="confirmNo">No, continue</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            // ═══════════════════════════════════════
+            // 🔗 PASTE YOUR GOOGLE APPS SCRIPT URL HERE
+            const GOOGLE_SHEET_URL = 'https://script.google.com/macros/s/AKfycbyQJ6n096RPmzleJKvkrnsSVn0CIRG9WBaqmZdIz7H3ehM31TGgC_jPN727SZHqw2bl/exec';
+            // ═══════════════════════════════════════
+
+            // ────────── ANSWER KEY ──────────
+            const answerKey = {
+                1: "Collocation",
+                2: "They facilitate learning, as the similarity in form and meaning allows learners to recognize and acquire words faster.",
+                3: "Learning new words as a by-product of engaging in a communicative task like reading a story or listening to a conversation.",
+                4: "Vocabulary drives sentence production",
+                5: "Converting the preverbal message into a linguistic structure through grammatical and phonological encoding.",
+                6: "False", 7: "6,000-8,000", 8: "False", 9: "False", 10: "Kick the bucket",
+                11: "Knowing how a word is used in different contexts", 12: "Repeated exposure to a word",
+                13: "It helps learners sound more natural and fluent", 14: "False",
+                15: "Different cues compete to interpret meaning", 16: "Word order", 17: "True",
+                18: "Language is dynamic and constantly changing", 19: "True", 20: "L2 requires more attention",
+                21: "All of the above", 22: "Language rules are not innate but emerge from the learner's experience with language input.",
+                23: "Fast, effortless, and unconscious use of language", 24: "Reorganizing the internal language system",
+                25: "False", 26: "It frees up attention for new information", 27: "False", 28: "Conscious noticing",
+                29: "Recognizing the word dog faster after hearing cat", 30: "Knowing facts and rules", 31: "True",
+                32: "Understanding a complex sentence while listening", 33: "Using a grammatical structure that was heard earlier",
+                34: "Learners with higher working memory often process language more efficiently",
+                35: "Learning is shaped by social interaction", 36: "Using tools like language to help thinking",
+                37: "Self-regulation", 38: "Distance between current ability and potential ability",
+                39: "Talking to oneself to think", 40: "True", 41: "Higher", 42: "False",
+                43: "Social interaction and communication", 44: "Language forms used to express meaning",
+                45: "False", 46: "Simple vocabulary", 47: "Vocabulary carries meaning", 48: "False",
+                49: "Fixing communication problems during interaction", 50: "Speaker checks listeners understanding",
+                51: "True", 52: "It forces focus on grammar", 53: "Using language to test ideas about the language",
+                54: "True", 55: "Reformulating a learner's sentence correctly", 56: "True", 57: "True", 58: "True",
+                59: "Individual differences such as motivation and aptitude vary", 60: "Psychology",
+                61: "A relationship does not prove cause", 62: "Native-like ability is limited to a certain age period",
+                63: "Sudden cutoff vs. gradual decline", 64: "It may not fully capture ability",
+                65: "Desire to connect with the target language community", 66: "False", 67: "True", 68: "False",
+                69: "True", 70: "False"
+            };
+
+            // ────────── QUESTION DATA ──────────
+            const questionsData = [
+                { id:1, text:"In lexical studies, what is the term for a sequence of words that frequently appear together such as 'broad daylight' or 'deep sigh'?", type:"mc", options:["Loanword","Collocation","Chunk","Idiom"] },
+                { id:2, text:"What effect does the presence of cognates (e.g., 'gate' in English and 'gato' in Spanish for 'cat') have on L2 vocabulary learning?", type:"mc", options:["They are only helpful for beginner learners and become a source of confusion for advanced learners.","They facilitate learning, as the similarity in form and meaning allows learners to recognize and acquire words faster.","They have a neutral effect, as learners must learn each word form independently regardless of L1 similarity.","They often cause interference and lead to negative transfer, slowing down learning."] },
+                { id:3, text:"What is meant by 'incidental vocabulary learning'?", type:"mc", options:["Learning the incorrect meaning of a word and having to re-learn it later.","Learning vocabulary by explicitly studying lists of words with flashcards.","Learning vocabulary by accident such as randomly hearing a new word without any context.","Learning new words as a by-product of engaging in a communicative task like reading a story or listening to a conversation."] },
+                { id:4, text:"What does Levelt's lexical hypothesis suggest?", type:"mc", options:["Sentences are random","Grammar comes before vocabulary","Vocabulary drives sentence production","Pronunciation is most important"] },
+                { id:5, text:"In Levelt's model of sentence production, what is the primary function of the component known as the 'Formulator'?", type:"mc", options:["Converting the preverbal message into a linguistic structure through grammatical and phonological encoding.","Storing all known words (lemmas) and their meanings for retrieval.","Generating the initial idea or preverbal message that the speaker wishes to convey.","Monitoring the speaker's own output to catch errors and make corrections."] },
+                { id:6, text:"Receptive vocabulary knowledge means the ability to produce words in speaking or writing.", type:"tf" },
+                { id:7, text:"About how many words does an L2 learner need to read independently?", type:"mc", options:["1,000-2,000","3,000-4,000","6,000-8,000","10,000+"] },
+                { id:8, text:"Advanced L2 learners tend to avoid using chunks and collocations.", type:"tf" },
+                { id:9, text:"\"Man → woman\" is an example of a syntagmatic association.", type:"tf" },
+                { id:10, text:"What is an example of a multiword unit?", type:"mc", options:["Quickly","Happiness","Kick the bucket","Run"] },
+                { id:11, text:"What is an example of depth of vocabulary knowledge?", type:"mc", options:["Knowing only translations","Knowing many words","Knowing the alphabet","Knowing how a word is used in different contexts"] },
+                { id:12, text:"Which activity usually helps more with incidental learning?", type:"mc", options:["Repeated exposure to a word","Seeing a word only once","Ignoring unknown words","Memorizing without context"] },
+                { id:13, text:"Why is formulaic language important?", type:"mc", options:["It is rarely used.","It helps learners sound more natural and fluent","It replaces grammar","It is only used in writing"] },
+                { id:14, text:"Processability Theory says learners can produce any structure anytime.", type:"tf" },
+                { id:15, text:"What is the main idea of the Competition Model?", type:"mc", options:["One rule explains all sentences.","Grammar is not important","Only vocabulary matters","Different cues compete to interpret meaning"] },
+                { id:16, text:"In English, what is usually the strongest cue?", type:"mc", options:["Animacy","Pragmatics","Intonation","Word order"] },
+                { id:17, text:"Frequency-based accounts say learning comes from repeated exposure.", type:"tf" },
+                { id:18, text:"What is the main idea of CDST (Complex Dynamic Systems Theory)?", type:"mc", options:["Language is fixed and stable","Language learning is linear","Language is dynamic and constantly changing","Language depends only on grammar rules"] },
+                { id:19, text:"Automatization means using language without conscious effort.", type:"tf" },
+                { id:20, text:"What is a key difference between L1 and L2 production?", type:"mc", options:["L2 is always faster","L1 is less automatic","L2 requires more attention","They are identical"] },
+                { id:21, text:"Which is a cue in the Competition Model?", type:"mc", options:["Word order","Animacy","Morphology","All of the above"] },
+                { id:22, text:"What is a fundamental assumption of emergentist and usage-based approaches to language learning?", type:"mc", options:["The primary determinant of acquisition order is the processing cost of grammatical structures.","Language rules are not innate but emerge from the learner's experience with language input.","Learning can only occur when there is one-to-one mapping between form and meaning.","Language learning relies on a specific, innate language module separate from other cognitive functions."] },
+                { id:23, text:"What is automaticity in language performance?", type:"mc", options:["Slow and careful processing","Fast, effortless, and unconscious use of language","Only memorizing rules","Translating from L1"] },
+                { id:24, text:"What is restructuring in language learning?", type:"mc", options:["Adding new words only","Memorizing vocabulary lists","Ignoring grammar","Reorganizing the internal language system"] },
+                { id:25, text:"Adding new elements always changes the whole language system.", type:"tf" },
+                { id:26, text:"Why is automaticity important for learning new information?", type:"mc", options:["It increases errors","It reduces vocabulary","It frees up attention for new information","It stops learning"] },
+                { id:27, text:"U-shaped learning ends with incorrect language use.", type:"tf" },
+                { id:28, text:"According to Schmidt, what is necessary for learning?", type:"mc", options:["Repetition only","Conscious noticing","Translation","Memorization"] },
+                { id:29, text:"Which example demonstrates semantic priming?", type:"mc", options:["Recognizing the word dog faster after hearing cat","Hearing the same word repeated twice","Listening to two unrelated words","Reading grammar explanations"] },
+                { id:30, text:"What is declarative knowledge?", type:"mc", options:["Knowing how to perform a skill","Automatic speaking","Listening ability","Knowing facts and rules"] },
+                { id:31, text:"Procedural knowledge helps learners use language automatically.", type:"tf" },
+                { id:32, text:"Which learning situation would most likely require high working memory capacity?", type:"mc", options:["Repeating a memorized greeting","Understanding a complex sentence while listening","Recognizing a familiar word","Copying vocabulary from a textbook"] },
+                { id:33, text:"Which example demonstrates syntactic priming?", type:"mc", options:["Using a grammatical structure that was heard earlier","Repeating the same vocabulary word","Translating a sentence","Memorizing grammar rules"] },
+                { id:34, text:"Which research finding supports the role of working memory in SLA?", type:"mc", options:["Learners with higher working memory often process language more efficiently","Working memory has no relationship to language learning","Vocabulary learning depends only on repetition","Grammar learning occurs without memory"] },
+                { id:35, text:"What is the main idea of the sociocultural approach?", type:"mc", options:["Learning is only individual","Learning is separate from social context","Learning is shaped by social interaction","Learning depends only on grammar"] },
+                { id:36, text:"What is mediation?", type:"mc", options:["Ignoring tools in learning","Using tools like language to help thinking","Memorizing vocabulary","Translating sentences"] },
+                { id:37, text:"What is the final stage of development?", type:"mc", options:["Object-regulation","Other-regulation","Self-regulation","No regulation"] },
+                { id:38, text:"What does ZPD (Zone of Proximal Development) measure?", type:"mc", options:["Only test scores","Vocabulary size","Grammar rules","Distance between current ability and potential ability"] },
+                { id:39, text:"What is private speech?", type:"mc", options:["Talking to others","Silent reading","Talking to oneself to think","Formal speech"] },
+                { id:40, text:"ZPD helps teachers decide how much support to give learners", type:"tf" },
+                { id:41, text:"When attention to form is high, accuracy is usually", type:"mc", options:["Lower","The same","Higher","Random"] },
+                { id:42, text:"Free conversation usually has the highest accuracy", type:"tf" },
+                { id:43, text:"What does Conversation Analysis focus on?", type:"mc", options:["Grammar rules only","Social interaction and communication","Vocabulary lists","Translation"] },
+                { id:44, text:"What is pragmalinguistics?", type:"mc", options:["Social rules only","Grammar only","Language forms used to express meaning","Pronunciation rules"] },
+                { id:45, text:"All input automatically becomes intake.", type:"tf" },
+                { id:46, text:"What is a feature of foreigner talk?", type:"mc", options:["Fast speech","Complex grammar","Simple vocabulary","Use of slang"] },
+                { id:47, text:"Why is vocabulary more important than grammar for understanding?", type:"mc", options:["Vocabulary carries meaning","Grammar is never used","Grammar is always correct","Vocabulary is easier"] },
+                { id:48, text:"Backchannel cues always mean full understanding.", type:"tf" },
+                { id:49, text:"What is negotiation of meaning?", type:"mc", options:["Ignoring errors","Changing topics","Fixing communication problems during interaction","Memorizing words"] },
+                { id:50, text:"What is comprehension check?", type:"mc", options:["Listner checks meaning","Speaker checks listeners understanding","Teacher gives grammar","Student memorizes words"] },
+                { id:51, text:"A confirmation check is used by the listener.", type:"tf" },
+                { id:52, text:"According to Swain, why is output important?", type:"mc", options:["It reduces learning","It replaces input","It avoids errors","It forces focus on grammar"] },
+                { id:53, text:"What is hypothesis testing in language learning?", type:"mc", options:["Avoiding speaking","Guessing grammar rules","Using language to test ideas about the language","Memorizing rules"] },
+                { id:54, text:"Feedback helps learners check if their hypotheses are correct.", type:"tf" },
+                { id:55, text:"What is a recast?", type:"mc", options:["Direct correction with explanation","Ignoring errors","Reformulating a learner's sentence correctly","Asking a question"] },
+                { id:56, text:"Learners with higher working memory can process feedback better.", type:"tf" },
+                { id:57, text:"The interaction approach is learning from input, output, and feedback together.", type:"tf" },
+                { id:58, text:"\"Noticing the gap\" refers to a learner's realization of the mismatch between their own interlanguage and the target language form.", type:"tf" },
+                { id:59, text:"Why do some learners succeed more than others in the same L2 environment?", type:"mc", options:["Same teaching always leads to same results","Individual differences such as motivation and aptitude vary","Grammar rules are different","Exposure does not matter"] },
+                { id:60, text:"Which field primarily studies aptitude, motivation, and personality?", type:"mc", options:["Linguistics","Phonology","Syntax","Psychology"] },
+                { id:61, text:"What does \"correlation does not mean causation\" imply?", type:"mc", options:["Variables are unrelated","One variable always causes another","A relationship does not prove cause","Data is unreliable"] },
+                { id:62, text:"What is the key claim of the Critical Period Hypothesis?", type:"mc", options:["Language learning is always easy","Native-like ability is limited to a certain age period","Adults outperform children","Age has no role"] },
+                { id:63, text:"What distinguishes a sensitive period from a critical period?", type:"mc", options:["No difference","Only adults are affected","Only children are affected","Sudden cutoff vs. gradual decline"] },
+                { id:64, text:"What is a limitation of the MLAT test?", type:"mc", options:["It may not fully capture ability","It measures too many emotions","It cannot test grammar","It is too easy"] },
+                { id:65, text:"What is integrative motivation?", type:"mc", options:["Learning for exams","Learning for money","Desire to connect with the target language community","Learning for grades only"] },
+                { id:66, text:"Motivation is a fixed trait that does not change over time.", type:"tf" },
+                { id:67, text:"Teacher behavior can influence learner motivation.", type:"tf" },
+                { id:68, text:"State anxiety is long-term and stable.", type:"tf" },
+                { id:69, text:"Guilt can sometimes support language learning.", type:"tf" },
+                { id:70, text:"There is one best personality type for successful language learning.", type:"tf" }
+            ];
+
+            // ────────── STATE ──────────
+            let timerInterval;
+            let timeRemaining = 100 * 60;
+            let examLocked = false;
+            let examSubmitted = false;
+            let studentAnswers = []; // will hold answer objects for download
+
+            const timerDisplay = document.getElementById('timerDisplay');
+            const submitBtn = document.getElementById('submitBtn');
+            const questionsContainer = document.getElementById('questionsContainer');
+            const resultArea = document.getElementById('resultArea');
+            const scoreDisplay = document.getElementById('scoreDisplay');
+            const percentageDisplay = document.getElementById('percentageDisplay');
+            const detailedFeedback = document.getElementById('detailedFeedback');
+            const downloadBtn = document.getElementById('downloadBtn');
+            const lockoutOverlay = document.getElementById('lockoutOverlay');
+            const confirmModal = document.getElementById('confirmModal');
+            const confirmMessage = document.getElementById('confirmMessage');
+            const confirmYes = document.getElementById('confirmYes');
+            const confirmNo = document.getElementById('confirmNo');
+            const studentNameInput = document.getElementById('studentName');
+            const studentIdInput = document.getElementById('studentId');
+            const infoError = document.getElementById('infoError');
+
+            function shuffleArray(arr) {
+                for (let i = arr.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [arr[i], arr[j]] = [arr[j], arr[i]];
+                }
+                return arr;
+            }
+            const shuffledQuestions = shuffleArray([...questionsData]);
+
+            function renderQuestions() {
+                questionsContainer.innerHTML = '';
+                shuffledQuestions.forEach((q, index) => {
+                    const card = document.createElement('div');
+                    card.className = 'question-card';
+                    card.dataset.questionId = q.id;
+                    let html = `<span class="q-num">Q${index + 1}</span> <span class="q-text">${q.text}</span>`;
+                    if (q.type === 'mc') {
+                        html += '<ul class="options">';
+                        q.options.forEach((opt, optIdx) => {
+                            const safeOpt = opt.replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                            html += `<li>
+                                <input type="radio" name="q${q.id}" id="q${q.id}_${optIdx}" value="${safeOpt}">
+                                <label for="q${q.id}_${optIdx}">${opt}</label>
+                            </li>`;
+                        });
+                        html += '</ul>';
+                    } else {
+                        html += '<ul class="options">';
+                        html += `<li><input type="radio" name="q${q.id}" id="q${q.id}_true" value="True"><label for="q${q.id}_true">True</label></li>`;
+                        html += `<li><input type="radio" name="q${q.id}" id="q${q.id}_false" value="False"><label for="q${q.id}_false">False</label></li>`;
+                        html += '</ul>';
+                    }
+                    card.innerHTML = html;
+                    questionsContainer.appendChild(card);
+                });
+            }
+
+            function updateTimerDisplay() {
+                const mins = Math.floor(timeRemaining / 60);
+                const secs = timeRemaining % 60;
+                timerDisplay.textContent = `⏳ ${mins}:${secs.toString().padStart(2, '0')}`;
+                if (timeRemaining <= 300) timerDisplay.classList.add('warning');
+            }
+            function stopTimer() { if (timerInterval) clearInterval(timerInterval); }
+            function startTimer() {
+                updateTimerDisplay();
+                timerInterval = setInterval(() => {
+                    timeRemaining--;
+                    updateTimerDisplay();
+                    if (timeRemaining <= 0) {
+                        stopTimer();
+                        if (!examSubmitted && !examLocked) submitExam(true);
+                    }
+                }, 1000);
+            }
+
+            function lockExam(reason = 'navigation') {
+                if (examLocked || examSubmitted) return;
+                examLocked = true;
+                stopTimer();
+                const allInputs = document.querySelectorAll('#examForm input');
+                allInputs.forEach(inp => inp.disabled = true);
+                submitBtn.disabled = true;
+                lockoutOverlay.style.display = 'flex';
+            }
+            function setupTabSwitchDetection() {
+                document.addEventListener('visibilitychange', () => {
+                    if (document.hidden && !examLocked && !examSubmitted) lockExam('tab hidden');
+                });
+                window.addEventListener('blur', () => {
+                    if (!examLocked && !examSubmitted) lockExam('window blur');
+                });
+            }
+
+            function getAnsweredCount() {
+                let count = 0;
+                shuffledQuestions.forEach(q => {
+                    if (document.querySelector(`input[name="q${q.id}"]:checked`)) count++;
+                });
+                return count;
+            }
+
+            function showConfirmModal() {
+                const answered = getAnsweredCount();
+                confirmMessage.textContent = `You have answered ${answered} out of 70 questions. Are you sure you want to submit?`;
+                confirmModal.style.display = 'flex';
+            }
+            function hideConfirmModal() {
+                confirmModal.style.display = 'none';
+            }
+
+            function isInfoValid() {
+                const name = studentNameInput.value.trim();
+                const id = studentIdInput.value.trim();
+                if (!name || !id) {
+                    studentNameInput.classList.add('input-error');
+                    studentIdInput.classList.add('input-error');
+                    infoError.style.display = 'block';
+                    return false;
+                } else {
+                    studentNameInput.classList.remove('input-error');
+                    studentIdInput.classList.remove('input-error');
+                    infoError.style.display = 'none';
+                    return true;
+                }
+            }
+
+            function submitExam(auto = false) {
+                if (examSubmitted || examLocked) return;
+                if (!isInfoValid()) {
+                    infoError.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    return;
+                }
+                if (!auto) {
+                    showConfirmModal();
+                    return;
+                }
+                performSubmission();
+            }
+
+            function performSubmission() {
+                if (examSubmitted || examLocked) return;
+                examSubmitted = true;
+                stopTimer();
+                submitBtn.disabled = true;
+                const allInputs = document.querySelectorAll('#examForm input');
+                allInputs.forEach(inp => inp.disabled = true);
+                hideConfirmModal();
+                lockoutOverlay.style.display = 'none';
+
+                // Collect answers and grade
+                let correctCount = 0;
+                studentAnswers = [];
+                let feedbackHTML = '';
+
+                shuffledQuestions.forEach((q, index) => {
+                    const selectedRadio = document.querySelector(`input[name="q${q.id}"]:checked`);
+                    const userAnswer = selectedRadio ? selectedRadio.value : null;
+                    const correctAnswer = answerKey[q.id];
+                    const isCorrect = (userAnswer === correctAnswer);
+                    if (isCorrect) correctCount++;
+
+                    studentAnswers.push({
+                        questionNumber: index + 1,
+                        questionText: q.text,
+                        userAnswer: userAnswer || '(no answer)',
+                        correctAnswer: correctAnswer,
+                        isCorrect: isCorrect
+                    });
+
+                    feedbackHTML += `<div class="feedback-item ${isCorrect ? 'correct' : 'incorrect'}">`;
+                    feedbackHTML += `<strong>Q${index + 1}:</strong> ${q.text}<br>`;
+                    feedbackHTML += `Your answer: <em>${userAnswer || '(no answer)'}</em><br>`;
+                    feedbackHTML += `Correct answer: <em>${correctAnswer}</em>`;
+                    feedbackHTML += `</div>`;
+                });
+
+                const total = shuffledQuestions.length;
+                const percentage = ((correctCount / total) * 100).toFixed(1);
+                scoreDisplay.textContent = `${correctCount} / ${total}`;
+                percentageDisplay.textContent = `Score: ${percentage}%`;
+                detailedFeedback.innerHTML = feedbackHTML;
+                resultArea.style.display = 'block';
+                downloadBtn.style.display = 'block';  // Show download button
+                resultArea.scrollIntoView({ behavior: 'smooth' });
+
+                // Send to Google Sheets
+                const answerSummary = studentAnswers.map(a => a.isCorrect ? '1' : '0');
+                const payload = {
+                    timestamp: new Date().toISOString(),
+                    studentName: studentNameInput.value.trim(),
+                    studentId: studentIdInput.value.trim(),
+                    score: correctCount,
+                    percentage: percentage,
+                    answeredCount: getAnsweredCount(),
+                    answersSummary: answerSummary.join(',')
+                };
+
+                fetch(GOOGLE_SHEET_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                }).catch(err => console.log('Sheet log error:', err));
+            }
+
+            // ──── DOWNLOAD EXAM AS HTML FILE ────
+            function generateDownloadHTML() {
+                const name = studentNameInput.value.trim() || 'Unknown';
+                const id = studentIdInput.value.trim() || 'Unknown';
+                const score = scoreDisplay.textContent;
+                const percentage = percentageDisplay.textContent;
+                const timestamp = new Date().toISOString();
+
+                let rows = '';
+                studentAnswers.forEach(ans => {
+                    const color = ans.isCorrect ? '#2c7a4b' : '#c62828';
+                    const bg = ans.isCorrect ? '#e8f5e9' : '#ffebee';
+                    rows += `
+                        <tr style="background:${bg};">
+                            <td style="padding:8px; border:1px solid #ddd;">${ans.questionNumber}</td>
+                            <td style="padding:8px; border:1px solid #ddd;">${ans.questionText}</td>
+                            <td style="padding:8px; border:1px solid #ddd; color:${color}; font-weight:600;">${ans.userAnswer}</td>
+                            <td style="padding:8px; border:1px solid #ddd;">${ans.correctAnswer}</td>
+                            <td style="padding:8px; border:1px solid #ddd; text-align:center;">${ans.isCorrect ? '✅' : '❌'}</td>
+                        </tr>
+                    `;
+                });
+
+                const htmlContent = `<!DOCTYPE html>
+                <html lang="en">
+                <head>
+                    <meta charset="UTF-8">
+                    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                    <title>Exam Result - ${name} (${id})</title>
+                    <style>
+                        body { font-family: 'Segoe UI', sans-serif; padding: 30px; color: #1a1a2e; }
+                        h1 { color: #0f3460; }
+                        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+                        th { background: #0f3460; color: white; padding: 10px; text-align: left; }
+                        td { padding: 8px; border: 1px solid #ddd; }
+                        .score { font-size: 1.5rem; font-weight: bold; color: #2c7a4b; }
+                    </style>
+                </head>
+                <body>
+                    <h1>Exam Result</h1>
+                    <p><strong>Student:</strong> ${name} (ID: ${id})</p>
+                    <p><strong>Date:</strong> ${timestamp}</p>
+                    <p class="score">Score: ${score} – ${percentage}</p>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Question</th>
+                                <th>Your Answer</th>
+                                <th>Correct Answer</th>
+                                <th>Result</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${rows}
+                        </tbody>
+                    </table>
+                </body>
+                </html>`;
+
+                const blob = new Blob([htmlContent], { type: 'text/html' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `ExamResult_${name.replace(/\s+/g, '_')}_${id}.html`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            }
+
+            downloadBtn.addEventListener('click', generateDownloadHTML);
+
+            confirmYes.addEventListener('click', () => {
+                hideConfirmModal();
+                performSubmission();
+            });
+            confirmNo.addEventListener('click', hideConfirmModal);
+            submitBtn.addEventListener('click', () => submitExam(false));
+
+            studentNameInput.addEventListener('input', () => {
+                studentNameInput.classList.remove('input-error');
+                if (studentIdInput.value.trim()) studentIdInput.classList.remove('input-error');
+                infoError.style.display = 'none';
+            });
+            studentIdInput.addEventListener('input', () => {
+                studentIdInput.classList.remove('input-error');
+                if (studentNameInput.value.trim()) studentNameInput.classList.remove('input-error');
+                infoError.style.display = 'none';
+            });
+
+            window.addEventListener('beforeunload', (e) => {
+                if (!examSubmitted && !examLocked) {
+                    e.preventDefault();
+                    e.returnValue = 'You have an ongoing exam. Are you sure you want to leave?';
+                }
+            });
+
+            renderQuestions();
+            startTimer();
+            setupTabSwitchDetection();
+        })();
+    </script>
+</body>
+</html>
